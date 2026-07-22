@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KI als Lern- &amp; Denkbegleiter</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --border:#30363d;
+    --text:#e6edf3; --muted:#8b949e; --faint:#6e7681;
+    --blue:#58a6ff; --green:#3fb950; --purple:#bc8cff; --orange:#d29922; --red:#f85149;
+    --mono:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);overflow:hidden;
+    background-image:radial-gradient(circle at 50% -20%,rgba(88,166,255,.07),transparent 60%);}
+
+  /* ---------- Deck-Mechanik ---------- */
+  .slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    padding:6vh 8vw;opacity:0;visibility:hidden;transform:translateY(14px);
+    transition:opacity .45s ease,transform .45s ease,visibility 0s .45s;}
+  .slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .45s ease}
+  .fragment{opacity:0;transform:translateY(10px);transition:opacity .4s ease,transform .4s ease}
+  .fragment.visible{opacity:1;transform:none}
+
+  #progress{position:fixed;top:0;left:0;height:2px;background:var(--blue);width:0;transition:width .3s ease;z-index:10}
+  #hud{position:fixed;bottom:18px;right:24px;font-family:var(--mono);font-size:12px;color:var(--faint);z-index:10}
+  #hint{position:fixed;bottom:18px;left:24px;font-size:12px;color:var(--faint);z-index:10;transition:opacity .5s}
+  #hint kbd{margin:0 2px}
+
+  /* ---------- GitHub-Bausteine ---------- */
+  .label{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+    padding:3px 10px;border-radius:2em;border:1px solid transparent;letter-spacing:.02em}
+  .label.blue{color:var(--blue);border-color:rgba(88,166,255,.4);background:rgba(88,166,255,.1)}
+  .label.green{color:var(--green);border-color:rgba(63,185,80,.4);background:rgba(63,185,80,.1)}
+  .label.purple{color:var(--purple);border-color:rgba(188,140,255,.4);background:rgba(188,140,255,.1)}
+  .label.orange{color:var(--orange);border-color:rgba(210,153,34,.4);background:rgba(210,153,34,.1)}
+
+  h1{font-size:clamp(2rem,4.6vw,3.6rem);font-weight:700;letter-spacing:-.02em;line-height:1.15;text-align:center}
+  h2{font-size:clamp(1.5rem,3vw,2.3rem);font-weight:600;letter-spacing:-.01em;text-align:center}
+  .sub{color:var(--muted);font-size:clamp(1rem,1.5vw,1.2rem);text-align:center;max-width:46ch;line-height:1.6}
+  .accent{color:var(--blue)}
+  .gradient{background:linear-gradient(90deg,var(--blue),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:24px 26px;text-align:left}
+  .card h3{font-size:1.05rem;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+  .card p{color:var(--muted);font-size:.95rem;line-height:1.55}
+  .cardrow{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;max-width:1040px}
+  .cardrow .card{flex:1 1 260px;max-width:330px}
+  .card .dot{width:10px;height:10px;border-radius:50%;flex:none}
+
+  kbd{font-family:var(--mono);font-size:.85em;background:var(--panel2);border:1px solid var(--border);
+    border-bottom-width:3px;border-radius:6px;padding:2px 8px;color:var(--text)}
+
+  code,.mono{font-family:var(--mono)}
+  .codeblock{background:#0a0d12;border:1px solid var(--border);border-radius:10px;
+    font-family:var(--mono);font-size:clamp(.85rem,1.4vw,1.05rem);line-height:1.7;padding:20px 24px;text-align:left}
+  .codeblock .c{color:var(--faint)} .codeblock .k{color:#ff7b72} .codeblock .s{color:#a5d6ff}
+  .codeblock .g{color:var(--green)} .codeblock .r{color:var(--red)}
+
+  /* Terminal-Fenster */
+  .term{background:#0a0d12;border:1px solid var(--border);border-radius:10px;overflow:hidden;
+    box-shadow:0 16px 40px rgba(0,0,0,.5);text-align:left;width:min(760px,100%)}
+  .term-bar{display:flex;align-items:center;gap:7px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--border)}
+  .term-bar i{width:11px;height:11px;border-radius:50%;display:block}
+  .term-bar i:nth-child(1){background:#f85149}.term-bar i:nth-child(2){background:#d29922}.term-bar i:nth-child(3){background:#3fb950}
+  .term-bar span{margin-left:8px;font-family:var(--mono);font-size:12px;color:var(--faint)}
+  .term-body{padding:18px 22px;font-family:var(--mono);font-size:clamp(.8rem,1.25vw,.95rem);line-height:1.75;color:#c9d1d9}
+  .term-body .p{color:var(--green)} .term-body .dim{color:var(--faint)} .term-body .hl{color:var(--blue)}
+  .term-body .k{color:#ff7b72} .term-body .s{color:#a5d6ff} .term-body .c{color:var(--faint)}
+
+  /* Chat-Bubble (Prompt) */
+  .bubble{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px 24px;
+    max-width:720px;font-size:clamp(.95rem,1.5vw,1.15rem);line-height:1.6;text-align:left;position:relative}
+  .bubble::before{content:"";position:absolute;right:28px;bottom:-8px;width:14px;height:14px;
+    background:var(--panel);border-right:1px solid var(--border);border-bottom:1px solid var(--border);transform:rotate(45deg)}
+  .bubble .who{font-size:12px;color:var(--faint);font-family:var(--mono);margin-bottom:6px}
+
+  /* Datei-Optik (SKILL.md) */
+  .file{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;width:min(680px,100%);text-align:left}
+  .file-head{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);
+    font-family:var(--mono);font-size:13px;color:var(--muted);background:var(--panel2)}
+  .file-body{padding:20px 24px;font-size:clamp(.95rem,1.4vw,1.1rem);line-height:1.7;color:var(--text)}
+  .file-body .md{color:var(--faint);font-family:var(--mono)}
+
+  .divider-path{font-family:var(--mono);font-size:clamp(.9rem,1.4vw,1.05rem);color:var(--faint);margin-bottom:18px}
+  .divider-path b{color:var(--blue);font-weight:600}
+
+  .big{font-size:clamp(2.2rem,5vw,4rem);font-weight:700;letter-spacing:-.02em;text-align:center;line-height:1.2}
+
+  .media{display:flex;flex-direction:column;gap:10px;align-items:center;max-width:100%}
+  .media img{max-width:min(560px,100%);max-height:38vh;object-fit:contain;border:1px solid var(--border);
+    border-radius:12px;display:block;background:var(--panel2);min-height:120px;min-width:min(360px,80vw)}
+  .media figcaption{font-family:var(--mono);font-size:clamp(.85rem,1.3vw,1rem);color:var(--muted);text-align:center}
+
+  .vs{display:flex;gap:24px;align-items:stretch;max-width:960px;flex-wrap:wrap;justify-content:center}
+  .vs .card{flex:1 1 300px;max-width:420px}
+  .vs .tag{font-family:var(--mono);font-size:12px;margin-bottom:10px;display:inline-block}
+
+  ul.clean{list-style:none;display:flex;flex-direction:column;gap:14px;max-width:640px;text-align:left}
+  ul.clean li{display:flex;gap:14px;align-items:baseline;font-size:clamp(1rem,1.6vw,1.2rem);line-height:1.55}
+  ul.clean li .n{font-family:var(--mono);color:var(--faint);flex:none}
+  ul.clean li .check{color:var(--green);flex:none;font-family:var(--mono)}
+
+  .stack{display:flex;flex-direction:column;align-items:center;gap:26px;width:100%}
+  .gap-s{gap:18px}
+
+  /* Quiz */
+  .quiz{display:flex;flex-direction:column;gap:12px;width:min(640px,100%)}
+  .quiz-opt{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--border);
+    border-radius:10px;padding:14px 18px;font-size:clamp(.95rem,1.5vw,1.1rem);text-align:left;color:var(--text);
+    cursor:pointer;transition:border-color .2s,background .2s,opacity .2s;font-family:var(--sans)}
+  .quiz-opt:hover{border-color:var(--blue)}
+  .quiz-opt .key{font-family:var(--mono);color:var(--faint);flex:none}
+  .quiz-opt.right{border-color:var(--green);background:rgba(63,185,80,.12)}
+  .quiz-opt.right .key{color:var(--green)}
+  .quiz-opt.wrong{border-color:var(--red);background:rgba(248,81,73,.1);opacity:.8}
+  .quiz-opt.dim{opacity:.35}
+  .quiz-reset{font-family:var(--mono);font-size:12px;color:var(--faint);background:transparent;
+    border:1px solid var(--border);border-radius:6px;padding:5px 12px;cursor:pointer;transition:color .2s,border-color .2s}
+  .quiz-reset:hover{color:var(--text);border-color:var(--blue)}
+
+  @media (prefers-reduced-motion:reduce){
+    .slide,.fragment{transition:none}
+  }
+  @media (max-width:640px){
+    .slide{padding:5vh 6vw}
+    .bubble::before{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="hud"><span id="pos">1</span> / <span id="total"></span></div>
+<div id="hint"><kbd>→</kbd> <kbd>Leertaste</kbd> weiter &nbsp;·&nbsp; <kbd>←</kbd> zurück</div>
+
+<!-- 1 · Titel -->
+<section class="slide active">
+  <div class="stack">
+    <span class="label blue">● Infostand</span>
+    <h1>KI als <span class="gradient">Lern- &amp; Denkbegleiter</span><br>in der Softwareentwicklung</h1>
+    <p class="sub">Von einfachen Techniken zum eigenen Skill</p>
+  </div>
+</section>
+
+<!-- 2 · Ablauf -->
+<section class="slide">
+  <div class="stack">
+    <h2>Der Weg heute: von leicht bis schwer</h2>
+    <div class="cardrow">
+      <div class="card">
+        <h3><span class="dot" style="background:var(--green)"></span>Modul 1 · Techniken</h3>
+        <p>Einfache Prompts &amp; Tricks für den Alltag.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:var(--purple)"></span>Modul 2 · Skills</h3>
+        <p>Wiederkehrendes Verhalten einmal definieren, immer wieder nutzen.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Divider Modul 1 -->
+<section class="slide">
+  <div class="stack gap-s">
+    <div class="divider-path">ki-lernbegleiter / <b>modul-1</b></div>
+    <h1>Techniken</h1>
+    <p class="sub">Was jede:r morgen früh direkt anders machen kann.</p>
+  </div>
+</section>
+
+<!-- 4 · Die Frage → Antwort → 3 Wege -->
+<section class="slide">
+  <div class="stack gap-s">
+    <div class="bubble">
+      <div class="who">prompt</div>
+      „Was bringt ein Framework wie <b>Angular</b> für Enterprise-Applikationen mit, das <b>Vanilla JS</b> nicht hat? Erkläre mir das als angehender Cloud-native-Entwickler.“
+    </div>
+    <div class="term fragment">
+      <div class="term-bar"><i></i><i></i><i></i><span>claude — antwort</span></div>
+      <div class="term-body">
+        <span class="p">❯</span> Angular liefert die <span class="hl">Verbindlichkeit</span>, die Enterprise braucht:<br>
+        <span class="dim">├─</span> Komponenten → wiederverwendbare Bausteine mit klarer Schnittstelle<br>
+        <span class="dim">├─</span> Struktur &amp; Konventionen → das ganze Team, ein Stil<br>
+        <span class="dim">├─</span> Dependency Injection → Klassen bekommen ihre Abhängigkeiten zentral geliefert, statt sie selbst zu erzeugen<br>
+        <span class="dim">└─</span> Tooling, Typisierung, Updates → planbar über Jahre<br>
+        <span class="dim">Vanilla JS kann all das auch — aber du baust es selbst. Jedes Mal.</span>
+      </div>
+    </div>
+    <div class="cardrow fragment">
+      <div class="card"><h3>🎯 Quiz mich</h3><p>Multiple Choice, mind. 3 falsche Antworten pro Frage.</p></div>
+      <div class="card"><h3>💬 Prüf mich</h3><p>Sokratische Fragen — ich erkläre es in eigenen Worten.</p></div>
+      <div class="card"><h3>🛠️ Fordere mich</h3><p>Eine Aufgabe zum Einreichen, die das Prinzip verankert.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-skip>
+  <div class="stack gap-s">
+    <span class="label green">🎯 Quiz mich — live</span>
+    <h2>Was ist <span class="accent">kein</span> Vorteil von Angular gegenüber Vanilla JS?</h2>
+    <div class="quiz">
+      <button class="quiz-opt"><span class="key">A</span>Einheitliche Struktur &amp; Konventionen fürs ganze Team</button>
+      <button class="quiz-opt"><span class="key">B</span>Dependency Injection out of the box (z.&nbsp;B. ein zentral bereitgestellter Uhr-Service)</button>
+      <button class="quiz-opt" data-ok="1"><span class="key">C</span>Die App läuft dadurch automatisch schneller</button>
+      <button class="quiz-opt"><span class="key">D</span>Typsicherheit &amp; über Jahre planbare Updates</button>
+    </div>
+    <button class="quiz-reset">↺ Neue Runde</button>
+    <p class="sub fragment"><b>Merksatz:</b> Ein Framework macht dich nicht schneller — es macht dich <span class="accent">verbindlicher</span>.<br>Der Gewinn heißt Struktur, Testbarkeit, Planbarkeit. Tempo kostet es sogar minimal.</p>
+  </div>
+</section>
+
+<!-- Zurück zur Auswahl — [disabled] -->
+<section class="slide" data-skip>
+  <div class="stack">
+    <h2>Das Quiz war nur einer von drei Lernwegen</h2>
+    <div class="cardrow">
+      <div class="card"><h3>🎯 Quiz mich</h3><p>Multiple Choice — gerade live erlebt.</p></div>
+      <div class="card"><h3>💬 Prüf mich</h3><p>Sokratische Fragen — ich erkläre es in eigenen Worten.</p></div>
+      <div class="card"><h3>🛠️ Fordere mich</h3><p>Eine Aufgabe zum Einreichen, die das Prinzip verankert.</p></div>
+    </div>
+    <p class="sub fragment">Schon mal mit einer dieser Methoden gearbeitet? ✋ Wer fand's hilfreich?</p>
+  </div>
+</section>
+
+<!-- 6 · Ihr habt alle recht -->
+<section class="slide">
+  <div class="stack">
+    <p class="big">„Ihr habt alle recht.“</p>
+    <p class="sub fragment">KI kann das individuelle Lernbedürfnis adressieren —<br>ein Lehrer pro Person statt ein Tempo für alle.</p>
+  </div>
+</section>
+
+<!-- 6 · Zwei Denk-Techniken -->
+<section class="slide">
+  <div class="stack">
+    <h2>KI als Denkbegleitung</h2>
+    <div class="card fragment" style="max-width:620px">
+      <h3><span class="dot" style="background:var(--orange)"></span>Blind-Spot-Checker</h3>
+      <p>„Ich würde X machen, weil Y — <b>prüfe, was ich übersehen habe.</b>“</p>
+    </div>
+  </div>
+</section>
+
+<!-- Blind-Spot-Checker live: Der Plan -->
+<section class="slide">
+  <div class="stack gap-s">
+    <span class="label orange">🔍 Blind-Spot-Checker — live</span>
+    <div class="bubble">
+      <div class="who">prompt · kantinen-api</div>
+      Neuer Endpunkt <code class="accent">/schäufele</code>:<br>
+      Anteil der Schäufele-Tage am Speiseplan.<br><br>
+      Vorgehen:<br>
+      API-Spec erweitern → Controller generieren → Service zählt &amp; rechnet.<br><br>
+      <b>Prüfe, was ich übersehen habe. Unklare Annahmen oder Blind Spots?</b>
+    </div>
+  </div>
+</section>
+
+<!-- Blind-Spot-Checker: Findings -->
+<section class="slide">
+  <div class="stack">
+    <h2>Was der Checker gefunden hat</h2>
+    <ul class="clean">
+      <li class="fragment"><span style="flex:none">🔤</span><span><b>Was heißt überhaupt „Schäufele“?</b> So steht es in der Datenbank:
+        <ul style="list-style:none;margin:8px 0 0;display:flex;flex-direction:column;gap:4px;font-family:var(--mono);font-size:.9em">
+          <li><span class="accent">Schäufele mit Kloß</span> — 2×</li>
+          <li><span class="accent">Schäufele</span> — 2×</li>
+          <li><span class="accent">schäufele</span> — 1× <span style="color:var(--muted)">(Kleinschreibung!)</span></li>
+          <li><span class="accent">Schäufele mit Sauerkraut</span> — 1×</li>
+        </ul>
+      </span></li>
+      <li class="fragment"><span style="flex:none">🌐</span><span><b>Umlaut im Pfad.</b> <code>/schäufele</code> wird zu <code>/sch%C3%A4ufele</code> — wird der Umlaut falsch kodiert, findet die Abfrage nichts.</span></li>
+      <li class="fragment"><span style="flex:none">🧩</span><span><b>Hardcodiertes Gericht.</b> Generischer wäre <code>/dishes/{name}/frequency</code>.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- Win+H -->
+<section class="slide">
+  <div class="stack">
+    <h2>„Das klingt nach viel Tipperei?“</h2>
+    <p class="big fragment"><kbd style="font-size:.55em;padding:8px 18px">⊞ Win</kbd> + <kbd style="font-size:.55em;padding:8px 18px">H</kbd></p>
+    <p class="sub fragment">Einfach diktieren — und am Ende anhängen:<br><i>„…und wenn dir Informationen fehlen, stelle mir anschließend gezielte Rückfragen.“</i></p>
+  </div>
+</section>
+
+<!-- 8 · Divider Modul 2 -->
+<section class="slide">
+  <div class="stack gap-s">
+    <div class="divider-path">ki-lernbegleiter / <b>modul-2</b></div>
+    <h1>Skills</h1>
+    <p class="sub">Wer kennt Skills noch nicht? ✋</p>
+  </div>
+</section>
+
+<!-- 9 · Was sind Skills -->
+<section class="slide">
+  <div class="stack">
+    <div class="file">
+      <div class="file-head">📄 SKILL.md</div>
+      <div class="file-body">
+        <span class="md"># </span>Ein Skill ist eine <b class="accent">Anleitung für wiederkehrendes Verhalten</b>.<br><br>
+        <span class="md">&gt; </span><span style="color:var(--muted)">Einmal zentral definiert — auf dem Rechner, im Repo<br><span class="md">&gt; </span>oder im Chat-System. Nie wieder Prompts aus Excel kopieren.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · sell-me-this — Hook -->
+<section class="slide">
+  <div class="stack gap-s">
+    <span class="label purple">🛠️ Skill · /sell-me-this</span>
+    <figure class="media">
+      <img src="img/wolf-of-wallstreet.gif" alt="Filmszene „Sell me this pen" aus The Wolf of Wall Street">
+    </figure>
+    <p class="big fragment">Ich verkaufe manchmal auf Kleinanzeigen.</p>
+  </div>
+</section>
+
+<!-- 10b · sell-me-this — Wert -->
+<section class="slide">
+  <div class="stack">
+    <h2>Beispiel: <code class="accent">/sell-me-this</code></h2>
+    <div class="vs">
+      <div class="card fragment">
+        <span class="tag" style="color:var(--red)">− vorher</span>
+        <p>Jedes Mal neu: „Hier sind Bilder, ermittle den Zustand, suche Vergleichspreise…" Wohin mit dem Prompt?</p>
+      </div>
+      <div class="card fragment">
+        <span class="tag" style="color:var(--green)">+ nachher</span>
+        <p>Fotos rein, <code>/sell-me-this</code> — Titel, Beschreibung, Preisvorschlag. Fertig.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10c · sell-me-this — Gag -->
+<section class="slide">
+  <div class="stack gap-s">
+    <p class="big">Sucht jemand ein Gravelbike? 😉</p>
+    <figure class="media fragment">
+      <img src="img/bike-inserat.png" alt="Mein Kleinanzeigen-Inserat für ein Gravelbike">
+    </figure>
+  </div>
+</section>
+
+<!-- 11 · fix das -->
+<section class="slide">
+  <div class="stack">
+    <p class="big"><span class="mono accent">„fix das"</span><br>Wer hat das schonmal getippt?</p>
+    <h2 class="fragment" style="color:var(--muted)">… ohne das Problem zu verstehen? 🥴</h2>
+  </div>
+</section>
+
+<!-- 12 · coding-tutor + Bug -->
+<section class="slide">
+  <div class="stack">
+    <h2><code class="accent">/coding-tutor</code> — live an einem echten Bug</h2>
+    <p class="sub fragment">300&nbsp;€ Kapitalertrag — von <s style="color:var(--faint)">Siemens</s> einem kleinen mittelfränkischen Unternehmen.</p>
+    <div class="cardrow" style="align-items:stretch">
+      <div class="fragment" style="display:flex;flex-direction:column;gap:10px;align-items:center;flex:0 1 360px">
+        <span class="label green">Erwartung</span>
+        <div class="term" style="width:100%;flex:1;display:flex;flex-direction:column">
+          <div class="term-bar"><i></i><i></i><i></i><span>taschenrechner</span></div>
+          <div class="term-body" style="text-align:right;flex:1;display:flex;flex-direction:column;justify-content:center">
+            <div class="dim">300,00 × 0,2782</div>
+            <div><span class="hl" style="font-size:1.5em">= 83,46 €</span> <span style="color:var(--green)">✓</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="fragment" style="display:flex;flex-direction:column;gap:10px;align-items:center;flex:0 1 360px">
+        <span class="label purple">Der Code</span>
+        <div class="term" style="width:100%;flex:1;display:flex;flex-direction:column">
+          <div class="term-bar"><i></i><i></i><i></i><span>KapitalertragsteuerRechner.java</span></div>
+          <div class="term-body" style="flex:1;display:flex;flex-direction:column;justify-content:center">
+            <div><span class="k">double</span> steuer = <span class="s">300.00</span> * <span class="s">0.2782</span>;</div>
+            <div><span class="c">// erwartet: 83,46</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 class="fragment">Wer glaubt, der Test wird <span style="color:var(--green)">grün</span>?</h2>
+  </div>
+</section>
+
+<!-- 13 · grill-me & pr-reviewer -->
+<section class="slide">
+  <div class="stack">
+    <h2>Zwei weitere aus der Praxis</h2>
+    <div class="cardrow">
+      <div class="card fragment">
+        <h3>🔥 <code>/grill-me</code></h3>
+        <p>Kein Fragen-Bombardement — <b>Frage für Frage</b>. Die KI hakt iterativ nach, bis das Design steht, bevor eine Zeile Code entsteht.</p>
+      </div>
+      <div class="card fragment">
+        <h3>👀 <code>/pr-reviewer</code></h3>
+        <p><span class="mono"><span style="color:var(--green)">+2123</span> <span style="color:var(--red)">−200</span></span><br>Sortiert, priorisiert &amp; erklärt die wichtigsten Stellen — <b>Überblick statt Durchwinken</b>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · Tipps -->
+<section class="slide">
+  <div class="stack">
+    <h2>Tipps für gute Skills</h2>
+    <ul class="clean">
+      <li class="fragment"><span class="check">✔</span><span><b>Skill folgt Ergebnis.</b> Erst im Chat ausprobieren, was funktioniert — dann daraus den Skill destillieren.</span></li>
+      <li class="fragment"><span class="check">✔</span><span><b>In der Kürze liegt die Würze.</b> Je prägnanter und deterministischer, desto besser. <code>/grill-me</code> ist winzig.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 15 · Eine Sache noch (Reality-Check) -->
+<section class="slide">
+  <div class="stack">
+    <h2>Eine Sache noch — ehrlich.</h2>
+    <div class="cardrow">
+      <div class="card fragment">
+        <h3><span class="dot" style="background:var(--orange)"></span>KI ist ein bisschen wie Junk Food</h3>
+        <p>Man weiß, dass es nicht gut ist — und lässt sich trotzdem schnell etwas rausgenerieren, das man nicht ganz durchdringt.</p>
+      </div>
+      <div class="card fragment">
+        <h3><span class="dot" style="background:var(--red)"></span>KI als Herzschrittmacher</h3>
+        <p>Je mehr Integration, desto mehr Abhängigkeit. Letzte Woche waren Copilot &amp; Agents kurz weg — und plötzlich stockt alles.</p>
+      </div>
+      <div class="card fragment">
+        <h3><span class="dot" style="background:var(--green)"></span>Doku bleibt</h3>
+        <p>Wir gewöhnen uns ans Tempo. Aber Skills hinterlassen Doku — und die hilft nicht nur der KI, sondern auch uns.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 · Abschluss -->
+<section class="slide">
+  <div class="stack">
+    <span class="label green">✓ Takeaway</span>
+    <p class="big">Ob sie dein Denken schärft<br>oder ersetzt — <span class="gradient">entscheidest du.</span></p>
+    <p class="sub fragment">Fragt mich, was ihr schon ausprobiert habt. Treffer und Fehlgriffe. 🙂</p>
+    <p class="mono" style="color:var(--faint);font-size:.8rem">↺ Von vorn: <kbd>R</kbd></p>
+  </div>
+</section>
+
+<!-- 17 · Zugabe / Bonus -->
+<section class="slide">
+  <div class="stack">
+    <span class="label purple">🎁 Zugabe</span>
+    <div class="cardrow">
+      <div class="card">
+        <h3><span class="dot" style="background:var(--blue)"></span>plan big, implement low</h3>
+        <p>Mit <code>/plan</code> die komplexe Umgebung durchdringen und den Plan „für einen Azubi“ schreiben — dann setzt ihn ein günstiges Modell Schritt für Schritt um.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot" style="background:var(--purple)"></span><code>/rubber-duck</code></h3>
+        <p>Das Quietscheentchen für Fortgeschrittene: laut denken lassen, bis du deinen eigenen Denkfehler hörst — bevor du ihn baust.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide:not([data-skip])'));
+  var idx = 0, total = slides.length;
+  document.getElementById('total').textContent = total;
+  var hint = document.getElementById('hint'), interacted = false;
+
+  function frags(s){ return Array.prototype.slice.call(s.querySelectorAll('.fragment')); }
+  function update(){
+    slides.forEach(function(s,i){ s.classList.toggle('active', i===idx); });
+    document.getElementById('pos').textContent = idx+1;
+    document.getElementById('progress').style.width = ((idx)/(total-1)*100)+'%';
+  }
+  function next(){
+    if(!interacted){ interacted = true; hint.style.opacity = 0; }
+    var f = frags(slides[idx]).filter(function(x){return !x.classList.contains('visible');});
+    if(f.length){ f[0].classList.add('visible'); return; }
+    if(idx < total-1){ idx++; update(); }
+  }
+  function prev(){
+    var f = frags(slides[idx]).filter(function(x){return x.classList.contains('visible');});
+    if(f.length){ f[f.length-1].classList.remove('visible'); return; }
+    if(idx > 0){ idx--; update(); frags(slides[idx]).forEach(function(x){x.classList.add('visible');}); }
+  }
+  function restart(){ idx=0; update(); slides.forEach(function(s){frags(s).forEach(function(x){x.classList.remove('visible');});}); }
+  document.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){ e.preventDefault(); next(); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); prev(); }
+    else if(e.key==='Home'||e.key==='r'||e.key==='R'){ restart(); }
+    else if(e.key==='End'){ idx=total-1; update(); }
+  });
+  document.addEventListener('click', function(e){
+    var rst = e.target.closest('.quiz-reset');
+    if(rst){
+      rst.closest('.stack').querySelectorAll('.quiz-opt').forEach(function(o){ o.classList.remove('right','wrong','dim'); });
+      return;
+    }
+    var opt = e.target.closest('.quiz-opt');
+    if(opt){
+      if(opt.dataset.ok){
+        opt.classList.add('right');
+        opt.parentElement.querySelectorAll('.quiz-opt').forEach(function(o){ if(o!==opt) o.classList.add('dim'); });
+      } else {
+        opt.classList.add('wrong');
+      }
+      return;
+    }
+    if(e.clientX < window.innerWidth*0.2){ prev(); } else { next(); }
+  });
+  var tx=null;
+  document.addEventListener('touchstart',function(e){ tx=e.changedTouches[0].clientX; },{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(tx===null) return;
+    var dx = e.changedTouches[0].clientX - tx; tx=null;
+    if(dx < -40) next(); else if(dx > 40) prev();
+  },{passive:true});
+  update();
+})();
+</script>
+</body>
+</html>

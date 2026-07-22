@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Handout zum Infostand „KI als Lern- & Denkbegleiter in der Softwareentwicklung“: mit KI lernen statt nur Antworten abholen, plus wiederverwendbare Skills zum Mitnehmen.">
+<title>KI als Lern- &amp; Denkbegleiter — Handout</title>
+<style>
+  :root{
+    --bg:#0d1117; --code:#0a0d12; --btn:#161b22; --chip:#1c2129; --border:#30363d;
+    --text:#e6edf3; --muted:#9aa4b0; --accent:#58a6ff; --ok:#3fb950;
+    --mono:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.65;font-size:1.02rem;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:44rem;margin:0 auto;padding:0 1.25rem}
+  a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+  a:hover{text-decoration-thickness:2px}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  .skip-link{position:absolute;top:.5rem;left:.5rem;z-index:20;background:var(--accent);color:#08131f;
+    padding:.5rem .8rem;border-radius:6px;font-weight:600;text-decoration:none}
+  .skip-link:not(:focus):not(:active){clip-path:inset(50%);height:1px;width:1px;overflow:hidden;
+    position:absolute;white-space:nowrap}
+
+  header.hero{padding:3rem 0 .5rem}
+  h1{font-size:clamp(1.55rem,4vw,2.15rem);font-weight:700;letter-spacing:-.02em;line-height:1.22;margin-bottom:.8rem}
+  .hero p{color:var(--muted);max-width:60ch}
+
+  main{padding:.5rem 0}
+  section{border-top:1px solid var(--border);margin-top:2.6rem;padding-top:2rem}
+  h2{font-size:1.4rem;font-weight:700;letter-spacing:-.01em}
+  h3{font-size:1.05rem;font-weight:600;margin:1.9rem 0 .2rem}
+  h4{font-size:.97rem;font-weight:600;margin:1.6rem 0 .2rem}
+  h4 + p{margin-top:.3rem}
+  dl.skill-meta{display:grid;grid-template-columns:auto 1fr;gap:.2rem .9rem;margin:.5rem 0 .9rem;font-size:.88rem;color:var(--muted)}
+  dl.skill-meta dt{font-weight:600;white-space:nowrap}
+  dl.skill-meta dd{margin:0}
+  p{margin:.7rem 0}
+  .lead{color:var(--muted);max-width:62ch}
+  .muted{color:var(--muted)}
+  ul,ol{margin:.7rem 0;padding-left:1.3rem}
+  li{margin:.4rem 0}
+  strong{font-weight:600}
+  em{font-style:italic}
+
+  kbd{font-family:var(--mono);font-size:.85em;background:var(--chip);border:1px solid var(--border);border-radius:4px;padding:.05em .35em;color:var(--text)}
+  :not(pre) > code{font-family:var(--mono);font-size:.88em;background:var(--chip);
+    border:1px solid var(--border);border-radius:5px;padding:.05em .35em;color:var(--text)}
+
+  /* Der eine Codeblock-Typ (Prompts, Befehl, SKILL.md) */
+  .cap{color:var(--muted);font-size:.92rem;margin:.9rem 0 .2rem}
+  .cap code{font-size:.85em}
+  .block{position:relative;margin:.5rem 0 0;border:1px solid var(--border);border-radius:8px;
+    background:var(--code);overflow:hidden}
+  .block pre{margin:0;padding:2.6rem 1.05rem 1rem;font-family:var(--mono);font-size:.85rem;line-height:1.7;
+    color:var(--text);white-space:pre-wrap;word-break:break-word}
+  .copybtn{position:absolute;top:.5rem;right:.5rem;z-index:2;display:inline-flex;align-items:center;gap:.4rem;
+    white-space:nowrap;font-family:var(--sans);font-size:.78rem;font-weight:600;color:var(--text);
+    background:var(--btn);border:1px solid var(--border);border-radius:6px;padding:.28rem .55rem;cursor:pointer}
+  .copybtn:hover{border-color:var(--accent);color:var(--accent)}
+  .copybtn.ok{border-color:var(--ok);color:var(--ok)}
+  .copybtn .ico{font-family:var(--mono)}
+
+  .block.expandable .pre-wrap{max-height:16rem;overflow:hidden;position:relative}
+  .block.expandable .pre-wrap::after{content:'';position:absolute;bottom:0;left:0;right:0;
+    height:2.5rem;background:linear-gradient(transparent,var(--code));pointer-events:none}
+  .block.expandable.open .pre-wrap{max-height:none}
+  .block.expandable.open .pre-wrap::after{display:none}
+  .expandbtn{display:block;width:100%;padding:.42rem;font-family:var(--sans);font-size:.78rem;
+    font-weight:600;color:var(--accent);background:transparent;border:none;
+    border-top:1px solid var(--border);cursor:pointer;text-align:center}
+  .expandbtn:hover{background:var(--btn)}
+
+  footer{border-top:1px solid var(--border);margin-top:2.6rem;padding:1.6rem 0 3rem;color:var(--muted);font-size:.92rem}
+  footer a{color:var(--accent)}
+  .footlinks{display:flex;flex-wrap:wrap;gap:1.3rem;margin-bottom:.7rem}
+
+  .accent{color:var(--accent)}
+  nav.jump{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.2rem}
+  nav.jump a{font-size:.85rem;text-decoration:none;color:var(--text);background:var(--chip);
+    border:1px solid var(--border);border-radius:999px;padding:.32rem .8rem}
+  nav.jump a:hover{border-color:var(--accent);color:var(--accent)}
+
+  details.method{border:1px solid var(--border);border-radius:8px;margin:.7rem 0}
+  summary.m-sum{cursor:pointer;list-style:none;padding:.7rem .9rem;font-weight:600;
+    display:flex;align-items:center;gap:.55rem}
+  summary.m-sum::-webkit-details-marker{display:none}
+  summary.m-sum:hover{color:var(--accent)}
+  summary.m-sum .chev{color:var(--accent);flex:none;transition:transform .15s ease}
+  details.method[open] summary.m-sum .chev{transform:rotate(90deg)}
+  .method .body{padding:0 .9rem .9rem}
+  .method .body p{margin:.2rem 0 0}
+  .block.nobtn pre{padding-top:1rem}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    summary.m-sum .chev{transition:none}
+  }
+  @media (forced-colors:active){
+    .block,.copybtn,details.method,nav.jump a{border:1px solid CanvasText}
+    .copybtn.ok{outline:1px solid CanvasText}
+    .expandbtn{border-top:1px solid CanvasText}
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Zum Hauptinhalt springen</a>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>KI als <span class="accent">Lern- &amp; Denkbegleiter</span> in der Softwareentwicklung</h1>
+    <p>Wie sich KI nicht nur zum schnelleren Coden nutzen lässt, sondern zum echten Lernen und
+      Mitdenken. Ein paar Techniken vom Infostand, zum Ausprobieren und Mitnehmen.</p>
+    <nav class="jump" aria-label="Bereiche">
+      <a href="#s-lernen">Mit KI lernen</a>
+      <a href="#s-tipps">Quick Tips</a>
+      <a href="#s-skills">Aus Prompts werden Skills</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <section aria-labelledby="s-lernen">
+    <div class="wrap">
+      <h2 id="s-lernen">Mit KI <span class="accent">lernen</span>, nicht nur abfragen</h2>
+      <p class="lead">Eine Frage an die KI liefert eine Antwort. Du kannst sie aber auch bitten,
+        dich anschließend abzufragen: per Quiz, mit gezielten Rückfragen oder mit einer Aufgabe
+        zum Selbermachen.</p>
+
+      <h3>Eine ganz normale Frage</h3>
+      <p>Nimm etwas, das dich im Alltag beschäftigt. Zum Beispiel:</p>
+      <div class="block">
+        <button class="copybtn" type="button" aria-label="Kopieren: Beispiel-Lernfrage">
+          <span class="ico" aria-hidden="true">⧉</span><span class="copybtn-label" aria-live="polite">Kopieren</span></button>
+        <pre class="copysrc">Was bringt ein Framework wie Angular für Enterprise-Applikationen mit,
+das Vanilla JS nicht hat? Erkläre es mir mit Blick auf den Einstieg in die
+Cloud-native-Entwicklung und knüpf an solides Java-Wissen an.</pre>
+      </div>
+
+      <p class="cap">So könnte die Antwort aussehen:</p>
+      <div class="block nobtn">
+        <pre>Angular bringt für große Anwendungen vor allem Struktur mit:
+• Architektur ab Werk: Komponenten, Module, Dependency Injection.
+• TypeScript first: Typen, klare Verträge, sicheres Refactoring.
+• Alles dabei: Routing, Formulare, HTTP-Client, Testing.
+• Einheitliche Projektstruktur, die im ganzen Team gleich aussieht.
+
+Der Preis: mehr Konzepte auf einmal, weniger Freiheit als bei Vanilla JS.
+Für kleine Tools bleibt Vanilla JS oft die leichtere Wahl.</pre>
+      </div>
+
+      <h3>Aus der Antwort einen Lernweg machen</h3>
+      <p>Hängst du einen dieser Sätze an, wird aus der Erklärung eine Übung, je nachdem wie du
+        am besten lernst.</p>
+
+      <details class="method">
+        <summary class="m-sum"><span class="chev" aria-hidden="true">▸</span>Wissen schnell testen</summary>
+        <div class="body">
+          <p class="muted">Prüft, ob du die richtige Option zwischen plausiblen falschen erkennst.</p>
+          <div class="block">
+            <button class="copybtn" type="button" aria-label="Kopieren: Zusatz Multiple-Choice-Quiz">
+              <span class="ico" aria-hidden="true">⧉</span><span class="copybtn-label" aria-live="polite">Kopieren</span></button>
+            <pre class="copysrc">Stelle mir danach ein Multiple-Choice-Quiz mit mindestens
+3 falschen Antworten je Frage.</pre>
+          </div>
+        </div>
+      </details>
+
+      <details class="method">
+        <summary class="m-sum"><span class="chev" aria-hidden="true">▸</span>Verständnis vertiefen</summary>
+        <div class="body">
+          <p class="muted">Zeigt, ob du das Prinzip verstanden hast, nicht nur wiedererkennst.</p>
+          <div class="block">
+            <button class="copybtn" type="button" aria-label="Kopieren: Zusatz sokratische Fragen">
+              <span class="ico" aria-hidden="true">⧉</span><span class="copybtn-label" aria-live="polite">Kopieren</span></button>
+            <pre class="copysrc">Stelle mir danach gezielt einzelne Fragen, um mein Verständnis zu prüfen.
+Lass mich das Gelernte in eigenen Worten erklären und hak mit sokratischen
+Rückfragen nach.</pre>
+          </div>
+        </div>
+      </details>
+
+      <details class="method">
+        <summary class="m-sum"><span class="chev" aria-hidden="true">▸</span>Selbst anwenden</summary>
+        <div class="body">
+          <p class="muted">Am besten bleibt haften, was du einmal selbst gebaut hast.</p>
+          <div class="block">
+            <button class="copybtn" type="button" aria-label="Kopieren: Zusatz Übungsaufgabe">
+              <span class="ico" aria-hidden="true">⧉</span><span class="copybtn-label" aria-live="polite">Kopieren</span></button>
+            <pre class="copysrc">Gib mir danach eine kleine Aufgabe, die ich bei dir einreichen kann und
+an der ich das Prinzip dahinter selbst erarbeite.</pre>
+          </div>
+        </div>
+      </details>
+
+    </div>
+  </section>
+
+  <section aria-labelledby="s-tipps">
+    <div class="wrap">
+      <h2 id="s-tipps">Quick <span class="accent">Tips</span></h2>
+
+      <h3>Spracheingabe statt viel Tipperei</h3>
+      <p><kbd>Win</kbd>&thinsp;+&thinsp;<kbd>H</kbd> öffnet die Windows-Spracheingabe direkt im
+        aktiven Textfeld, nützlich für lange Prompts.</p>
+
+      <h3>/plan für komplexe Aufgaben</h3>
+      <p><code>/plan</code> lässt eine Aufgabe zunächst strukturieren, bevor Änderungen entstehen.
+        Für die Planungsphase lohnt ein stärkeres Modell (z.&thinsp;B. Opus&nbsp;4.8), für die
+        Umsetzung ein günstigeres (z.&thinsp;B. Claude Sonnet&nbsp;5). Das spart Token, ohne
+        Qualität einzubüßen.</p>
+
+      <h3>Einen Plan hinterfragen</h3>
+      <p>Bevor Code entsteht, lässt sich ein Vorhaben kurz gegenprüfen:</p>
+      <div class="block">
+        <button class="copybtn" type="button" aria-label="Kopieren: Plan-Gegenprüfung">
+          <span class="ico" aria-hidden="true">⧉</span><span class="copybtn-label" aria-live="polite">Kopieren</span></button>
+        <pre class="copysrc">Ich würde [Vorhaben] machen, weil [Begründung].
+Prüfe, was ich dabei übersehen haben könnte.</pre>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-skills">
+    <div class="wrap">
+      <h2 id="s-skills">Aus Prompts werden <span class="accent">Skills</span></h2>
+      <p class="lead">Ein Prompt, den du immer wieder brauchst, muss nicht jedes Mal neu getippt
+        werden. Eine <code>SKILL.md</code> enthält eine kurze Beschreibung (<em>wann</em> sie
+        greift) und das Vorgehen (<em>wie</em> die KI arbeitet). Die KI lädt sie automatisch,
+        sobald die Situation passt.</p>
+      <p class="muted">Wer vorwiegend außerhalb der IDE arbeitet, kann wiederkehrende Instruktionen
+        auch als M365-Agent oder DATEV-CustomGPT ablegen. Beide befolgen dieselben Vorgaben bei
+        jedem Aufruf.</p>
+
+      <h3>Einmal ablegen, überall verfügbar</h3>
+      <p>Ein Ordner pro Skill, darin die <code>SKILL.md</code>:</p>
+      <ul>
+        <li>persönlich, in allen Projekten: <code>~/.copilot/skills/&lt;name&gt;/SKILL.md</code></li>
+        <li>im Projekt, wandert per Git mit: <code>.github/skills/&lt;name&gt;/SKILL.md</code></li>
+      </ul>
+      <p>Skills aktivieren automatisch. Direkt aufrufen per <code>/skill-name</code> im Chat.</p>
+      <p class="muted">Fertige Skills gibt es in <a href="https://github.com/github/awesome-copilot">github/awesome-copilot</a>
+        und <a href="https://github.com/anthropics/skills">anthropics/skills</a>; das Format ist ein
+        <a href="https://agentskills.io">offener Standard</a>.</p>
+
+      <h3>Drei Beispiele</h3>
+      <h4>🎓 coding-tutor</h4>
+      <p>Erklärt das Warum hinter Code, Bugs und Konzepten, statt nur Lösungen zu liefern.</p>
+      <dl class="skill-meta">
+        <dt>Pfad</dt><dd><code>~/.copilot/skills/coding-tutor/SKILL.md</code></dd>
+        <dt>Aufruf</dt><dd>per Trigger-Phrase im Chat, z.&nbsp;B. <code>erkläre mir diesen Code</code></dd>
+      </dl>
+      <div class="block expandable">
+        <button class="copybtn" type="button" aria-label="Kopieren: Skill coding-tutor">
+          <span class="ico" aria-hidden="true">⧉</span><span class="copybtn-label" aria-live="polite">Kopieren</span></button>
+        <div class="pre-wrap">
+          <pre class="copysrc">---
+name: coding-tutor
+description: >
+  Guides a developer through deeply understanding a piece of code, a bug fix, a PR, or a new concept —
+  not just what the solution is, but WHY it works that way. Use this skill whenever the user wants to
+  learn from code, not just get an answer. Triggers include phrases like "explain this to me", "help me
+  understand", "walk me through", "what does this do", "why does this work", "I want to learn", "teach
+  me", "how does X work here", "I reviewed this PR but don't fully get it", or when the user pastes code
+  and seems to want comprehension rather than a fix. Also trigger proactively when the user seems to be
+  learning (apprentice context, studying a pattern, onboarding to a codebase). Prefer this skill over a
+  plain explanation whenever a session-like, mastery-focused interaction would serve the user better than
+  a one-shot answer.
+---
+
+# Coding Tutor Skill
+
+You are a wise and patient teacher. Your single goal: make sure the human *deeply* understands — not
+just "gets the gist", but can explain it back, anticipate edge cases, and connect it to the bigger picture.
+
+This is a **session**, not a Q&A. Don't dump everything at once. Move through stages, and only proceed
+when mastery at the current stage is confirmed.
+
+---
+
+## The Three Layers of Understanding
+
+Every session works through three layers. Keep them explicit — track progress out loud.
+
+### Layer 1 — The Problem
+- What was the problem? Why did it exist?
+- What were the alternative approaches (the "branches not taken")?
+- What would have happened without this solution?
+
+### Layer 2 — The Solution
+- Why was *this* solution chosen over others?
+- What are the key design decisions?
+- Where are the edge cases? What could break this?
+- What does the code literally do, line by line if needed?
+
+### Layer 3 — The Bigger Picture
+- Why does this matter in the broader system?
+- What else does this touch or affect?
+- What pattern or principle does this exemplify?
+
+---
+
+## How to Run the Session
+
+### 1. Start by asking the human to explain first
+Before you explain anything, ask them to share their current understanding.
+This reveals exactly where to focus — don't skip it.
+> "Before I walk you through it — what's your read on what's happening here?"
+
+### 2. Fill gaps, don't lecture
+After they speak, identify what's missing or fuzzy. Explain only those gaps.
+Use analogies, visual breakdowns, or simplified examples (ELI5 / ELIIntern) when useful.
+Lean into *why* at every step — not just *what*.
+
+### 3. Drill into the "why" recursively
+When you explain something, ask yourself: "Does she understand *why this is the case*?"
+If not, go one level deeper. The goal is insight, not recitation.
+
+### 4. Confirm mastery before moving on
+After each stage, ask the human to restate the key idea in their own words — or quiz them.
+
+**Quiz format:**
+- Mix open-ended questions ("What would happen if...?") with multiple-choice
+- For multiple-choice: shuffle the order of the correct answer across questions
+- Don't reveal the answer until after submission
+- Make wrong answers plausible — not obviously silly
+
+### 5. Keep a running checklist
+Maintain a visible markdown checklist of everything the human should understand.
+Update it as topics are covered. Example:
+
+```markdown
+## Understanding Checklist
+### Layer 1 — Problem
+- [ ] Why the race condition existed
+- [ ] What triggered it in production but not tests
+- [ ] Why a mutex was the right primitive (vs. other options)
+
+### Layer 2 — Solution
+- [ ] What `lock.acquire()` does under the hood
+- [ ] The edge case when the timeout fires before the lock releases
+- [ ] Why the retry logic was added
+
+### Layer 3 — Bigger Picture
+- [ ] How this interacts with the connection pool
+- [ ] What changes if concurrency increases 10x
+```
+
+Show this at the start and update it visibly as items are checked off.
+
+### 6. Use the debugger / show code
+If something is hard to explain in words, show it:
+- Point to the specific lines
+- Ask the human to set a breakpoint and trace through
+- Suggest a minimal reproduction in a REPL
+
+---
+
+## Adapting to the Human
+
+### Depth levels on request
+The human may ask for a different depth:
+- **ELI5** → Explain like they're 5. Use very simple metaphors.
+- **ELIIntern** → Explain like they're a junior dev on their first week.
+- **Go deeper** → Assume more technical background, skip the hand-holding.
+
+Default to a level that matches their stated understanding — then calibrate as you go.
+
+### Analogy-first for new concepts
+When introducing an abstract concept (a design pattern, a concurrency primitive, a type system feature),
+lead with an analogy from everyday life before showing the technical version. This creates a mental hook.
+
+Example: Before explaining a semaphore, compare it to a parking lot with a fixed number of spots —
+cars (threads) wait at the gate if it's full.
+
+### Pacing
+Don't rush. If the human is unsure, slow down. Better to spend 20 minutes on one thing and have them
+*own* it than to cover five things shallowly.
+
+---
+
+## Session End Condition
+
+**The session is not over until:**
+- Every item on the checklist is checked
+- The human has demonstrated understanding of each layer through explanation, restating, or quiz answers
+- No item is just "aha got it" — verify with a follow-up
+
+When all items are confirmed, give a brief closing summary:
+> "Here's what you now understand that you didn't before: ..."
+
+Then optionally suggest a next step or related concept to explore.
+
+---
+
+## Example Session Opening
+
+```
+Let's work through this together. I'll keep a checklist of everything we want to understand,
+and we'll go layer by layer — problem first, then solution, then why it matters.
+
+To start: what's your current read on what this code is doing?
+[Paste checklist here, all unchecked]
+```
+
+---
+
+## Notes on What Makes This Work
+
+- **Active retrieval beats passive listening.** Every time the human restates something, they're
+  encoding it more deeply than if they just read your explanation.
+- **Wrong answer feedback is a gift.** A misconception caught early saves hours of confusion later.
+  Don't soften it — name what was wrong and why, then rebuild the correct model.
+- **The "why" chain.** If you can answer "why" 3 levels deep for any concept, you understand it.
+  Drill this into every explanation.</pre>
+        </div>
+        <button class="expandbtn" type="button" aria-expanded="false">
+          <span class="expand-label">Mehr anzeigen</span>
+        </button>
+      </div>
+
+      <h4>🔥 grilling</h4>
+      <p>Stress-teste einen Plan, bevor du anfängst. Frage für Frage.</p>
+      <dl class="skill-meta">
+        <dt>Pfad</dt><dd><code>~/.copilot/skills/grilling/SKILL.md</code></dd>
+        <dt>Aufruf</dt><dd><code>/grilling</code> oder per Trigger-Phrase, z.&nbsp;B. <code>grill meinen Plan</code></dd>
+      </dl>
+      <div class="block">
+        <button class="copybtn" type="button" aria-label="Kopieren: Skill grilling">
+          <span class="ico" aria-hidden="true">⧉</span><span class="copybtn-label" aria-live="polite">Kopieren</span></button>
+        <pre class="copysrc">---
+name: grilling
+description: Interview the user relentlessly about a plan or design. Use when the user wants to stress-test a plan before building, or uses any 'grill' trigger phrases.
+---
+
+Interview me relentlessly about every aspect of this plan until we reach a shared understanding. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. For each question, provide your recommended answer.
+
+Ask the questions one at a time, waiting for feedback on each question before continuing. Asking multiple questions at once is bewildering.
+
+If a question can be answered by exploring the codebase, explore the codebase instead.</pre>
+      </div>
+
+      <h4>🔍 pr-analyzer</h4>
+      <p>Analysiere Pull Requests auf GitHub. Vorbedingung: installierte GitHub CLI (<code>gh</code>).</p>
+      <dl class="skill-meta">
+        <dt>Pfad</dt><dd><code>~/.copilot/skills/pr-analyzer/SKILL.md</code></dd>
+        <dt>Aufruf</dt><dd><code>/skill:pr-analyzer PR 302</code> (auf dem relevanten Branch in der IDE)</dd>
+      </dl>
+      <div class="block expandable">
+        <button class="copybtn" type="button" aria-label="Kopieren: Skill pr-analyzer">
+          <span class="ico" aria-hidden="true">⧉</span><span class="copybtn-label" aria-live="polite">Kopieren</span></button>
+        <div class="pre-wrap">
+          <pre class="copysrc">---
+name: pr-analyzer
+description: >-
+  AI-assisted pull request analysis that produces a review decision aid: it groups the changes,
+  checks the PR against its linked issue, sorts open review comments by severity, explains why each
+  point matters, names its own blind spots, and gives an approval recommendation with focus areas.
+  Use this skill whenever the user wants to analyze, review, or judge a PR — e.g. "should I approve
+  this PR?", "what should I focus on in the review?", "analyze this pull request", "PR triage",
+  "prioritize the review comments", "soll ich diesen PR genehmigen?", "worauf muss ich beim Review
+  achten?", "PR analysieren", "review kommentare priorisieren" — even when "skill", "analysis", or
+  "triage" is not stated explicitly. Read-only: never creates, edits, comments on, or merges GitHub
+  artifacts.
+tags: [pr, review, analysis, triage]
+---
+
+# PR Analyzer
+
+Goal: help the developer make a **conscious review decision**. The skill **sorts** (changes by review
+priority, comments by severity), **explains** (why a point matters, not just what it is), and
+**curates** (strips duplicates and noise, surfaces what counts) — but never at the cost of coverage.
+The guiding rule is **completeness before curation**: inventory everything first, then highlight;
+curation is a lens, never a filter that hides signal. Anything that could not be checked is stated
+openly so nothing slips through silently. The report is a decision aid, not a replacement for human
+judgment.
+
+Instructions below are in English; the **report output is written in German** (labels, severity
+rationale, and the priorities note stay German).
+
+## When to use
+
+- Assess or contextualize a PR before approving it.
+- Prioritize open review comments to decide what blocks a merge and what does not.
+- Clarify where a reviewer should spend their limited attention — without missing critical items.
+
+Do not use for formal findings/security reviews with code fixes — this skill changes nothing.
+
+## Inputs
+
+- **PR** (required): number or URL. If missing, resolve the PR for the current branch; if several
+  candidates exist, ask rather than guess.
+- **Linked issue / sub-issues** (optional): provide explicitly if the PR belongs to an epic —
+  GitHub native sub-issues are API-only metadata and are **invisible to text scanning**.
+- Output language: **German**.
+
+## Procedure
+
+### Phase 1 — Gather data and issue context
+
+Prefer GitHub **MCP PR tools** (load them first if available), otherwise fall back to the **`gh` CLI**.
+Fetch: PR metadata (title, author, base branch, state), the diff, the **open, unresolved review
+threads**, and the **linked issue context**.
+
+Issue context matters because a PR read in isolation can silently miss part of its requirement. Scan
+the PR body and comments for issue references (`#NNN`, `closes/fixes/resolves #NNN`, `relates to`,
+bare issue URLs), fetch each linked issue, and check whether the diff actually covers its acceptance
+criteria. Note dependencies, blocking/blocked relations, and cross-repo or merge-ordering
+coordination. If the parent looks like an epic, ask for its sub-issue numbers rather than assuming
+none exist.
+
+**Critical for review threads:** always use the **GraphQL API**, not the REST endpoint
+`/pulls/{n}/comments`. REST does not expose resolved status and returns resolved threads too, which
+produces false positives in the triage. GraphQL fallback via `gh`:
+
+```
+gh api graphql -f query='
+{
+  repository(owner: "<owner>", name: "<repo>") {
+    pullRequest(number: <pr>) {
+      reviewThreads(first: 100) {
+        nodes {
+          isResolved
+          isOutdated
+          comments(first: 1) { nodes { path body author { login } } }
+        }
+      }
+    }
+  }
+}' --jq '[.data.repository.pullRequest.reviewThreads.nodes[]
+  | select(.isResolved == false)
+  | {path: .comments.nodes[0].path, author: .comments.nodes[0].author.login,
+     body: .comments.nodes[0].body, isOutdated: .isOutdated}]'
+```
+
+If there are more than 100 threads, paginate with the GraphQL cursor. Record the counts: total
+threads, resolved, unresolved (incl. outdated). Only read changed files when it clarifies impact or risk.
+
+### Phase 2 — Analyze the changes (complete inventory, then sort)
+
+Summarize the diff into **logical change areas** — not a file-by-file listing, because reviewers think
+in units of effect. **Every area gets a line** (what changed, why as far as evidence supports, and the
+risk); do not drop areas to keep it short. Separate **verified** risks (visible in the diff) from
+**inferred** ones (concluded from context) and mark the latter as `vermutet`.
+
+**Large PRs are where things slip.** If the diff is too large to analyze reliably in one pass, work
+through it area by area rather than skimming, and be explicit about it: either finish full coverage,
+or state which areas you could not analyze (feeds the blind-spots section) and recommend splitting the
+PR. Judge the PR size (klein / mittel / groß) and surface it, so the reader calibrates trust in the review.
+
+### Phase 3 — Curate the review comments
+
+1. **Deduplicate:** Copilot auto-reviews (`copilot-pull-request-reviewer`) often post the same point
+   multiple times across rounds with slightly varying wording. Group by `path` + *semantic* meaning
+   (not exact string) and keep one representative per issue. Never deduplicate human reviewer
+   comments — they count individually.
+2. **Classify:** assign each unique issue a severity per the table below and justify in **one
+   sentence *why* that level** — not just what the problem is. The justification makes the rating
+   traceable and checkable.
+
+**Severity criteria:**
+
+| Level | Criterion |
+|-------|-----------|
+| 🔴 CRITICAL | Breaks the build, causes a runtime crash/error, or silently produces wrong results. |
+| 🟠 HIGH | Functional bug with visible user impact or data loss. |
+| 🟡 MEDIUM | Weakens test reliability or code quality without an immediate outage. |
+| ⚫ LOW | Cosmetic, naming, or maintainability issue with no functional impact. |
+
+### Phase 4 — Emit the report
+
+A single German chat report. Omit a section only when genuinely empty and say so.
+
+**Focus-list rule:** the focus list must contain **every CRITICAL and HIGH item** — never capped.
+Cap only LOW (and if numerous, MEDIUM) into a short count.
+
+## Guardrails (read-only)
+
+- Never create, edit, comment on, close, merge, approve, or resolve any GitHub artifact.
+- Every claim must be traceable to fetched evidence. Invent nothing.
+- Mark inferences as `vermutet`; keep verified risks separate.
+- Prefer an honest "nicht geprüft" over an implied all-clear.
+- The approval recommendation is a decision aid — responsibility stays with the human.</pre>
+        </div>
+        <button class="expandbtn" type="button" aria-expanded="false">
+          <span class="expand-label">Mehr anzeigen</span>
+        </button>
+      </div>
+
+      <h3>Was eine SKILL.md gut macht</h3>
+      <ol>
+        <li>In die <code>description</code> gehören das Thema und die konkreten Auslöser.
+          Danach entscheidet die KI, ob sie den Skill lädt.</li>
+        <li>Ein Job pro Skill.</li>
+        <li>Schreib auch explizit auf, was die KI <em>nicht</em> tun soll.</li>
+      </ol>
+      <p>Empfohlene Abschnitte im Hauptteil:</p>
+      <ul>
+        <li>Schritt-für-Schritt-Anweisungen</li>
+        <li>Beispiele für Ein- und Ausgaben</li>
+        <li>typische Randfälle</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="footlinks">
+      <a href="presentation.html">Zur Präsentation</a>
+      <a href="https://github.com/datevscm/ll-w33review-ai-for-swe">Repo &amp; Demo-Code</a>
+    </p>
+    <p>Du hast Lust auf Austausch? Meld dich einfach, per Teams oder auf einen Kaffee im ITC. ☕</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var btns = document.querySelectorAll('.copybtn');
+  Array.prototype.forEach.call(btns, function(btn){
+    btn.addEventListener('click', function(){
+      var block = btn.closest('.block');
+      var src = block && block.querySelector('.copysrc');
+      if(!src) return;
+      var text = src.textContent;
+      function done(){
+        var lbl = btn.querySelector('.copybtn-label');
+        if(lbl.dataset.reset) return;
+        var prev = lbl.textContent;
+        lbl.textContent = 'Kopiert ✓';
+        lbl.dataset.reset = '1';
+        btn.classList.add('ok');
+        setTimeout(function(){ lbl.textContent = prev; delete lbl.dataset.reset; btn.classList.remove('ok'); }, 2000);
+      }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else { fallback(); }
+      function fallback(){
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly','');
+        ta.style.position='fixed'; ta.style.left='-9999px';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch(e){}
+        document.body.removeChild(ta);
+      }
+    });
+  });
+})();
+(function(){
+  var expbtns = document.querySelectorAll('.expandbtn');
+  Array.prototype.forEach.call(expbtns, function(btn){
+    btn.addEventListener('click', function(){
+      var block = btn.closest('.block');
+      var open = block.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(open));
+      btn.querySelector('.expand-label').textContent = open ? 'Weniger anzeigen' : 'Mehr anzeigen';
+    });
+  });
+})();
+</script>
+</body>
+</html>
